@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Greenit</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Trebuchet MS", sans-serif; user-select: none; }
+    body { background: #11381d; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 12px; }
+    #app { width: 100%; max-width: 960px; min-height: 600px; background: #9be550; border: 6px solid #75c636; border-radius: 16px; display: flex; overflow: hidden; box-shadow: 0 12px 30px rgba(0,0,0,0.45); }
+    .sidebar { width: 270px; background: #9be550; padding: 20px 16px; display: flex; flex-direction: column; justify-content: space-between; border-right: 4px solid #75c636; }
+    .brand-header { text-align: center; margin-bottom: 12px; }
+    .brand-title { font-size: 34px; font-weight: 900; color: #0b2411; }
+    .token-pill { display: inline-block; margin-top: 6px; background: #0b9d43; color: #fff; font-weight: bold; padding: 5px 14px; border-radius: 20px; font-size: 15px; border: 2px solid #066329; }
+    .nav-buttons { display: flex; flex-direction: column; gap: 16px; margin: auto 0; }
+    .nav-btn { position: relative; background: #bcf578; color: #0b2411; border: 3px solid #7bc93e; border-radius: 10px; padding: 16px 12px; font-size: 22px; font-weight: 800; cursor: pointer; text-align: center; }
+    .nav-btn:hover { background: #d2ff96; transform: scale(1.02); }
+    .nav-btn.active { background: #d8ff9e; border-color: #0b9d43; }
+    .nav-btn.active::after { content: "⬅"; position: absolute; right: -28px; top: 50%; transform: translateY(-50%); font-size: 28px; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.4); z-index: 10; }
+    .main-panel { flex: 1; background: #08a646; padding: 24px; display: flex; flex-direction: column; position: relative; overflow-y: auto; }
+    .screen { display: none; flex-direction: column; height: 100%; }
+    .screen.active { display: flex; }
+    .light-box { background: #77d94c; border: 3px solid #59b832; border-radius: 12px; padding: 16px; color: #0b2411; }
+    .btn-action { background: #bcf578; color: #0b2411; border: 3px solid #4ca327; border-radius: 10px; padding: 10px 18px; font-size: 18px; font-weight: 800; cursor: pointer; }
+    .btn-action:hover { background: #d9ffa6; transform: scale(1.03); }
+    .btn-action:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+    .account-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+    .account-info { flex: 1; min-width: 260px; font-size: 19px; font-weight: 800; line-height: 1.7; }
+    .account-info span { font-weight: 600; color: #053312; }
+    .equipped-card { background: #77d94c; border: 3px solid #59b832; border-radius: 12px; padding: 14px 20px; text-align: center; min-width: 170px; }
+    .equipped-card h4 { font-size: 14px; text-transform: uppercase; margin-bottom: 6px; color: #063d16; }
+    .account-actions { margin-top: 18px; display: flex; gap: 12px; flex-wrap: wrap; }
+    .greenits-btn { background: #ffdf4d; border-color: #c99d00; font-size: 20px; padding: 12px 24px; }
+    .giant-logo { margin-top: auto; text-align: center; font-size: 92px; font-weight: 900; color: #081c0d; letter-spacing: -2px; line-height: 1; padding-top: 20px; }
+    .greenits-drawer { margin-top: 16px; background: #63c73a; border: 3px solid #459c22; border-radius: 12px; padding: 16px; display: none; }
+    .greenits-drawer.open { display: block; }
+    .greenits-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; margin-top: 12px; }
+    .greenit-item { background: #bcf578; border: 3px solid #4ca327; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; }
+    .greenit-item.locked { background: #4e9c30; border-color: #397a20; opacity: 0.75; cursor: default; }
+    .greenit-item.equipped { border-color: #ffdf4d; box-shadow: 0 0 0 3px #c99d00; }
+    .section-title { text-align: center; font-size: 26px; font-weight: 900; color: #081c0d; margin-bottom: 10px; }
+    .packs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .pack-card, .just-greenits-box { background: #77d94c; border: 3px solid #59b832; border-radius: 12px; padding: 14px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; }
+    .banner-repeat { text-align: center; font-size: 20px; font-weight: 900; color: #081c0d; margin: 14px 0; letter-spacing: 1px; }
+    #pack-result { margin-top: 12px; background: #ffdf4d; border: 3px solid #b58d00; border-radius: 10px; padding: 10px; text-align: center; font-weight: 800; font-size: 18px; color: #0b2411; display: none; }
+    .search-bar-wrap { background: #77d94c; border: 3px solid #59b832; border-radius: 12px; padding: 10px 16px; display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .search-bar-wrap input { width: 100%; background: transparent; border: none; outline: none; font-size: 20px; font-weight: 800; color: #081c0d; user-select: text; }
+    .games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+    .game-card { background: #77d94c; border: 3px solid #59b832; border-radius: 14px; padding: 16px; text-align: center; cursor: pointer; }
+    .rainbow-square { width: 120px; height: 110px; margin: 10px auto; border-radius: 8px; background: conic-gradient(from 45deg, #ff3b30, #ffcc00, #34c759, #007aff, #af52de, #ff3b30); border: 3px solid #0b2411; }
+    #quiz-container { background: #77d94c; border: 3px solid #59b832; border-radius: 14px; padding: 20px; display: none; flex-direction: column; gap: 14px; }
+    .quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .quiz-opt { padding: 16px; font-size: 18px; font-weight: 800; border-radius: 10px; border: 3px solid #0b2411; cursor: pointer; color: #fff; text-shadow: 1px 1px 2px rgba(0,0,0,0.6); }
+    .create-header { background: #77d94c; border: 3px solid #59b832; border-radius: 12px; padding: 12px; text-align: center; font-size: 24px; font-weight: 900; color: #081c0d; margin-bottom: 16px; }
+    .create-canvas { flex: 1; background: #77d94c; border: 3px solid #59b832; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+    .form-label { font-weight: 900; font-size: 17px; color: #081c0d; }
+    .form-input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 2px solid #3c871e; font-size: 16px; font-weight: 700; background: #e6ffd1; color: #081c0d; user-select: text; }
+    .answers-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .svg-icon { width: 72px; height: 72px; display: block; margin: 0 auto; }
+    @media (max-width: 720px) { #app { flex-direction: column; } .sidebar { width: 100%; border-right: none; border-bottom: 4px solid #75c636; } .nav-buttons { flex-direction: row; flex-wrap: wrap; justify-content: center; } .nav-btn { font-size: 16px; padding: 10px 14px; } .nav-btn.active::after { display: none; } .packs-grid { grid-template-columns: 1fr; } .giant-logo { font-size: 58px; } }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    const SVGS = {
+      tree_one: '<svg class="svg-icon" viewBox="0 0 100 100"><rect x="40" y="65" width="20" height="27" rx="3" fill="#6e421c" stroke="#1b1b1b" stroke-width="4"/><polygon points="50,10 18,68 82,68" fill="#0d8a38" stroke="#1b1b1b" stroke-width="4" stroke-linejoin="round"/><circle cx="43" cy="48" r="3.5" fill="#fff"/><circle cx="57" cy="48" r="3.5" fill="#fff"/><circle cx="43" cy="48" r="1.8" fill="#000"/><circle cx="57" cy="48" r="1.8" fill="#000"/></svg>',
+      grass_sprout: '<svg class="svg-icon" viewBox="0 0 100 100"><rect x="18" y="22" width="64" height="60" rx="10" fill="#18a84b" stroke="#1b1b1b" stroke-width="4"/><polyline points="28,46 42,34 52,48 66,34 74,45" fill="none" stroke="#9be550" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="62" r="4" fill="#1b1b1b"/><circle cx="60" cy="62" r="4" fill="#1b1b1b"/><path d="M44 70 Q50 76 56 70" fill="none" stroke="#1b1b1b" stroke-width="3.5" stroke-linecap="round"/></svg>',
+      clover_bud: '<svg class="svg-icon" viewBox="0 0 100 100"><circle cx="38" cy="38" r="16" fill="#32d15d" stroke="#1b1b1b" stroke-width="4"/><circle cx="62" cy="38" r="16" fill="#32d15d" stroke="#1b1b1b" stroke-width="4"/><circle cx="38" cy="60" r="16" fill="#32d15d" stroke="#1b1b1b" stroke-width="4"/><circle cx="62" cy="60" r="16" fill="#32d15d" stroke="#1b1b1b" stroke-width="4"/><circle cx="44" cy="49" r="3" fill="#1b1b1b"/><circle cx="56" cy="49" r="3" fill="#1b1b1b"/></svg>',
+      pine_king: '<svg class="svg-icon" viewBox="0 0 100 100"><rect x="42" y="72" width="16" height="20" fill="#5c3514" stroke="#1b1b1b" stroke-width="4"/><polygon points="50,24 20,74 80,74" fill="#096e2c" stroke="#1b1b1b" stroke-width="4"/><polygon points="34,24 41,10 50,20 59,10 66,24" fill="#ffdf4d" stroke="#1b1b1b" stroke-width="3"/><circle cx="43" cy="54" r="3.5" fill="#fff"/><circle cx="57" cy="54" r="3.5" fill="#fff"/></svg>',
+      golden_acorn: '<svg class="svg-icon" viewBox="0 0 100 100"><ellipse cx="50" cy="58" rx="22" ry="26" fill="#f5b82e" stroke="#1b1b1b" stroke-width="4"/><path d="M24,44 Q50,28 76,44 L72,50 Q50,38 28,50 Z" fill="#7a491d" stroke="#1b1b1b" stroke-width="4"/><rect x="47" y="22" width="6" height="12" rx="2" fill="#7a491d" stroke="#1b1b1b" stroke-width="3"/><circle cx="43" cy="60" r="3" fill="#1b1b1b"/><circle cx="57" cy="60" r="3" fill="#1b1b1b"/></svg>',
+      dice_cube: '<svg class="svg-icon" viewBox="0 0 100 100"><rect x="18" y="18" width="64" height="64" rx="12" fill="#fff" stroke="#1b1b1b" stroke-width="5"/><circle cx="34" cy="36" r="5.5" fill="#1b1b1b"/><circle cx="50" cy="36" r="5.5" fill="#1b1b1b"/><circle cx="66" cy="36" r="5.5" fill="#1b1b1b"/><circle cx="34" cy="64" r="5.5" fill="#1b1b1b"/><circle cx="50" cy="64" r="5.5" fill="#1b1b1b"/><circle cx="66" cy="64" r="5.5" fill="#1b1b1b"/></svg>'
+    };
+
+    const state = {
+      tokens: 250, equipped: "tree_one", dailyClaimed: false,
+      greenits: [
+        { id: "tree_one", name: "Tree One", rarity: "Common", unlocked: true, svg: SVGS.tree_one },
+        { id: "grass_sprout", name: "Grass Patch", rarity: "Common", unlocked: false, svg: SVGS.grass_sprout },
+        { id: "clover_bud", name: "Clover Bud", rarity: "Uncommon", unlocked: false, svg: SVGS.clover_bud },
+        { id: "pine_king", name: "Pine King", rarity: "Rare", unlocked: false, svg: SVGS.pine_king },
+        { id: "golden_acorn", name: "Golden Acorn", rarity: "Epic", unlocked: false, svg: SVGS.golden_acorn },
+        { id: "dice_cube", name: "Lucky Six", rarity: "Legendary", unlocked: false, svg: SVGS.dice_cube }
+      ],
+      games: [{
+        id: "color", title: "Color", isColorGame: true,
+        questions: [
+          { q: "Which color is made by mixing Blue and Yellow?", options: ["Green", "Purple", "Orange", "Pink"], answer: 0 },
+          { q: "What color is a classic emerald gemstone?", options: ["Red", "Green", "Yellow", "Black"], answer: 1 },
+          { q: "Which primary color is missing: Red, Blue, and ___?", options: ["Green", "Brown", "Yellow", "White"], answer: 2 }
+        ]
+      }]
+    };
+
+    let activeGame = null, currentQIndex = 0, quizScore = 0;
+    function el(tag, cls, html) {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (html !== undefined) node.innerHTML = html;
+      return node;
+    }
+
+    function makeInput(id, placeholder, cls) {
+      const inp = document.createElement("input");
+      inp.type = "text"; inp.id = id; inp.placeholder = placeholder;
+      if (cls) inp.className = cls;
+      return inp;
+    }
+
+    function buildApp() {
+      const app = document.getElementById("app");
+      const side = el("div", "sidebar", '<div class="brand-header"><div class="brand-title">Greenit</div><div class="token-pill">🪙 <span id="token-count">250</span> Tokens</div></div><div class="nav-buttons"><button class="nav-btn active" data-tab="account">Your Account</button><button class="nav-btn" data-tab="market">Market</button><button class="nav-btn" data-tab="play">Play</button><button class="nav-btn" data-tab="create">Create</button></div><div style="text-align:center;font-size:12px;font-weight:800;color:#0b2411;margin-top:12px;">v1.0 • Greenit Edition</div>');
+      const panel = el("div", "main-panel");
+
+      const sAccount = el("div", "screen active", '<div class="account-top"><div class="light-box account-info"><div>email: <span>player@greenit.game</span></div><div>ID: <span>#GRN-84920</span></div><div>Password: <span>••••••••••</span></div><div>Username: <span>GreenMaster</span></div></div><div class="equipped-card"><h4>Equipped Greenit</h4><div id="equipped-icon"></div><div id="equipped-name" style="font-weight:900;font-size:17px;margin-top:6px;">Tree One</div></div></div><div class="account-actions"><button id="toggle-greenits-btn" class="btn-action greenits-btn">🌲 Greenits</button><button id="claim-daily-btn" class="btn-action">🎁 Claim +50 Tokens</button></div><div id="greenits-drawer" class="greenits-drawer"><div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="font-size:20px;font-weight:900;color:#081c0d;">Your Greenits Collection</h3><span id="collection-progress" style="font-weight:800;color:#081c0d;">1 / 6 Unlocked</span></div><div id="greenits-grid" class="greenits-grid"></div></div><div class="giant-logo">Greenit</div>');
+      sAccount.id = "screen-account";
+
+      const sMarket = el("div", "screen", '<div class="section-title">Packs</div><div class="packs-grid"><div class="pack-card"><h3>Grass Pack</h3><div id="icon-grass-pack"></div><button class="btn-action" onclick="openPack(\'grass\',25)">Open (25 🪙)</button></div><div class="pack-card"><h3>Tree Pack</h3><div id="icon-tree-pack"></div><button class="btn-action" onclick="openPack(\'tree\',40)">Open (40 🪙)</button></div><div class="pack-card"><h3>Random</h3><div id="icon-random-pack"></div><button class="btn-action" onclick="openPack(\'random\',35)">Open (35 🪙)</button></div></div><div id="pack-result"></div><div class="banner-repeat">Greenit Greenit Greenit Greenit</div><div class="just-greenits-box"><h3 style="font-size:22px;font-weight:900;">Just Greenits</h3><div id="icon-tree-one"></div><div style="font-size:22px;font-weight:900;">Tree One</div><button id="buy-tree-one-btn" class="btn-action" onclick="buyDirectGreenit(\'tree_one\',50)">Buy Direct (50 🪙)</button></div>');
+      sMarket.id = "screen-market";
+
+      const sPlay = el("div", "screen"); sPlay.id = "screen-play";
+      const searchWrap = el("div", "search-bar-wrap", '<span style="font-size:24px;">🔍</span>');
+      const searchInp = makeInput("game-search", "Search for game...", "");
+      searchInp.oninput = renderGames;
+      searchWrap.appendChild(searchInp);
+      sPlay.appendChild(searchWrap);
+      sPlay.appendChild(el("div", "", '<div id="games-browse"><div class="section-title">Popular</div><div id="games-grid" class="games-grid"></div></div><div id="quiz-container"><div style="display:flex;justify-content:space-between;align-items:center;"><h3 id="quiz-title" style="font-size:22px;font-weight:900;">Color</h3><button class="btn-action" style="padding:6px 12px;font-size:14px;" onclick="exitQuiz()">Exit Game</button></div><div id="quiz-progress" style="font-weight:800;"></div><div id="quiz-question" style="font-size:22px;font-weight:900;background:#bcf578;padding:16px;border-radius:10px;border:2px solid #4ca327;"></div><div id="quiz-options" class="quiz-options"></div><div id="quiz-feedback" style="font-size:18px;font-weight:900;text-align:center;"></div></div>'));
+
+      const sCreate = el("div", "screen"); sCreate.id = "screen-create";
+      sCreate.appendChild(el("div", "create-header", "Create a game"));
+      const canvas = el("div", "create-canvas");
+      canvas.appendChild(el("div", "form-label", "Game Title:"));
+      canvas.appendChild(makeInput("custom-title", "e.g. Animal Trivia", "form-input"));
+      canvas.appendChild(el("div", "form-label", "Question:"));
+      canvas.appendChild(makeInput("custom-q", "Type your question here...", "form-input"));
+      canvas.appendChild(el("div", "form-label", "Answer Choices (First box is correct):"));
+      const ansRow = el("div", "answers-row");
+      ansRow.appendChild(makeInput("custom-a1", "Correct Answer", "form-input"));
+      ansRow.appendChild(makeInput("custom-a2", "Wrong Choice 1", "form-input"));
+      ansRow.appendChild(makeInput("custom-a3", "Wrong Choice 2", "form-input"));
+      ansRow.appendChild(makeInput("custom-a4", "Wrong Choice 3", "form-input"));
+      canvas.appendChild(ansRow);
+      canvas.appendChild(el("div", "", '<div style="margin-top:12px;display:flex;justify-content:flex-end;"><button class="btn-action" style="font-size:20px;padding:12px 24px;" onclick="createCustomGame()">➕ Publish &amp; Play</button></div><div id="create-status" style="font-weight:800;color:#053312;text-align:center;margin-top:8px;"></div>'));
+      sCreate.appendChild(canvas);
+
+      panel.append(sAccount, sMarket, sPlay, sCreate);
+      app.append(side, panel);
+    }
+    function updateTokens() {
+      document.getElementById("token-count").textContent = state.tokens;
+      if (state.greenits.find(g => g.id === "tree_one").unlocked) {
+        const b = document.getElementById("buy-tree-one-btn");
+        b.textContent = "Owned ✔"; b.disabled = true;
+      }
+    }
+
+    function renderEquipped() {
+      const cur = state.greenits.find(g => g.id === state.equipped) || state.greenits[0];
+      document.getElementById("equipped-icon").innerHTML = cur.svg;
+      document.getElementById("equipped-name").textContent = cur.name;
+    }
+
+    function renderGreenitsGrid() {
+      const grid = document.getElementById("greenits-grid");
+      grid.innerHTML = "";
+      let count = 0;
+      state.greenits.forEach(item => {
+        if (item.unlocked) count++;
+        const card = el("div", "greenit-item" + (item.unlocked ? "" : " locked") + (state.equipped === item.id ? " equipped" : ""), item.svg + '<div style="font-weight:900;font-size:14px;margin-top:4px;">' + (item.unlocked ? item.name : "Locked") + '</div><div style="font-size:11px;font-weight:800;color:#0b3b18;">' + item.rarity + '</div>');
+        if (item.unlocked) card.onclick = () => { state.equipped = item.id; renderEquipped(); renderGreenitsGrid(); };
+        grid.appendChild(card);
+      });
+      document.getElementById("collection-progress").textContent = count + " / " + state.greenits.length + " Unlocked";
+    }
+
+    function openPack(type, cost) {
+      const box = document.getElementById("pack-result");
+      if (state.tokens < cost) { box.style.display = "block"; box.textContent = "❌ Not enough tokens!"; return; }
+      state.tokens -= cost; updateTokens();
+      const pool = type === "grass" ? ["grass_sprout", "clover_bud"] : type === "tree" ? ["tree_one", "pine_king", "golden_acorn"] : state.greenits.map(g => g.id);
+      const won = state.greenits.find(g => g.id === pool[Math.floor(Math.random() * pool.length)]);
+      box.style.display = "block";
+      if (!won.unlocked) { won.unlocked = true; box.textContent = "🎉 NEW GREENIT: " + won.name + " (" + won.rarity + ")!"; }
+      else { state.tokens += 15; updateTokens(); box.textContent = "✨ Duplicate " + won.name + "! +15 Tokens."; }
+      renderGreenitsGrid();
+    }
+
+    function buyDirectGreenit(id, cost) {
+      const item = state.greenits.find(g => g.id === id);
+      if (item.unlocked || state.tokens < cost) return;
+      state.tokens -= cost; item.unlocked = true; updateTokens(); renderGreenitsGrid();
+    }
+
+    function renderGames() {
+      const q = document.getElementById("game-search").value.toLowerCase();
+      const grid = document.getElementById("games-grid");
+      grid.innerHTML = "";
+      state.games.filter(g => g.title.toLowerCase().includes(q)).forEach(game => {
+        const card = el("div", "game-card", (game.isColorGame ? '<div class="rainbow-square"></div>' : '<div style="font-size:64px;margin:16px 0;">🎮</div>') + '<div style="font-size:24px;font-weight:900;color:#081c0d;">' + game.title + '</div><div style="font-size:14px;font-weight:800;margin-top:4px;">' + game.questions.length + ' Question(s) • +30 🪙</div>');
+        card.onclick = () => startQuiz(game);
+        grid.appendChild(card);
+      });
+    }
+
+    function startQuiz(game) {
+      activeGame = game; currentQIndex = 0; quizScore = 0;
+      document.getElementById("games-browse").style.display = "none";
+      document.getElementById("quiz-container").style.display = "flex";
+      document.getElementById("quiz-title").textContent = game.title;
+      showQuestion();
+    }
+
+    function showQuestion() {
+      const qObj = activeGame.questions[currentQIndex];
+      document.getElementById("quiz-progress").textContent = "Question " + (currentQIndex + 1) + " of " + activeGame.questions.length;
+      document.getElementById("quiz-question").textContent = qObj.q;
+      document.getElementById("quiz-feedback").textContent = "";
+      const opts = document.getElementById("quiz-options"); opts.innerHTML = "";
+      const colors = ["#e03c31", "#1e78d6", "#e69d00", "#119e49"];
+      qObj.options.forEach((txt, i) => {
+        const b = el("button", "quiz-opt", txt);
+        b.style.backgroundColor = colors[i % 4];
+        b.onclick = () => handleAnswer(i);
+        opts.appendChild(b);
+      });
+    }
+
+    function handleAnswer(idx) {
+      const fb = document.getElementById("quiz-feedback");
+      if (idx === activeGame.questions[currentQIndex].answer) { quizScore++; fb.textContent = "✅ Correct! +15 Tokens"; state.tokens += 15; updateTokens(); }
+      else { fb.textContent = "❌ Oops!"; }
+      document.querySelectorAll(".quiz-opt").forEach(b => b.disabled = true);
+      setTimeout(() => {
+        currentQIndex++;
+        if (currentQIndex < activeGame.questions.length) showQuestion();
+        else fb.textContent = "🏆 Complete! Score: " + quizScore + "/" + activeGame.questions.length;
+      }, 900);
+    }
+
+    function exitQuiz() {
+      document.getElementById("quiz-container").style.display = "none";
+      document.getElementById("games-browse").style.display = "block";
+    }
+
+    function createCustomGame() {
+      const title = document.getElementById("custom-title").value.trim();
+      const q = document.getElementById("custom-q").value.trim();
+      const a1 = document.getElementById("custom-a1").value.trim();
+      const a2 = document.getElementById("custom-a2").value.trim();
+      const a3 = document.getElementById("custom-a3").value.trim();
+      const a4 = document.getElementById("custom-a4").value.trim();
+      if (!title || !q || !a1 || !a2) { document.getElementById("create-status").textContent = "Fill in title, question, and 2+ answers."; return; }
+      const newGame = { id: "c_" + Date.now(), title, isColorGame: false, questions: [{ q, options: [a1, a2, a3 || "None", a4 || "Skip"], answer: 0 }] };
+      state.games.push(newGame); renderGames();
+      ["custom-title", "custom-q", "custom-a1", "custom-a2", "custom-a3", "custom-a4"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("create-status").textContent = "";
+      document.querySelector('[data-tab="play"]').click();
+      startQuiz(newGame);
+    }
+
+    buildApp();
+    document.getElementById("icon-grass-pack").innerHTML = SVGS.grass_sprout;
+    document.getElementById("icon-tree-pack").innerHTML = SVGS.tree_one;
+    document.getElementById("icon-random-pack").innerHTML = SVGS.dice_cube;
+    document.getElementById("icon-tree-one").innerHTML = SVGS.tree_one;
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("screen-" + btn.dataset.tab).classList.add("active");
+      };
+    });
+    document.getElementById("toggle-greenits-btn").onclick = () => document.getElementById("greenits-drawer").classList.toggle("open");
+    document.getElementById("claim-daily-btn").onclick = function () { if (!state.dailyClaimed) { state.dailyClaimed = true; state.tokens += 50; updateTokens(); this.textContent = "✅ Claimed!"; this.disabled = true; } };
+    updateTokens(); renderEquipped(); renderGreenitsGrid(); renderGames();
+  </script>
+</body>
+</html>
